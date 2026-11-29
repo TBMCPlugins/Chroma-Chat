@@ -40,11 +40,12 @@ class TownyComponent : Component<PluginMain>() {
             ) { s: ChromaGamerBase? -> checkTownNationChat(s, false) }.also { TownChat = it })
         registerChatChannel(
             Channel(
-                "§6NC§f",
+                "NC",
                 NamedTextColor.GOLD,
                 "nc"
             ) { s: ChromaGamerBase? -> checkTownNationChat(s, true) }.also { NationChat = it })
         // TODO: TownyAnnouncer
+        // TODO: The /u history command fails on the console if someone leaves after speaking in TC
     }
 
     override fun disable() {
@@ -79,7 +80,7 @@ class TownyComponent : Component<PluginMain>() {
             val sender = user.offlinePlayer
             val resident = dataSource!!.getResident(sender.name)
             var result = checkTownNationChatInternal(nationchat, resident)
-            if (result.errormessage != null && resident != null && resident.getModes()
+            if (result.errormessage != null && resident != null && resident.modes
                     .contains("spy")
             )  // Only use spy if they wouldn't see it
                 result = Channel.RecipientTestResult(
@@ -96,7 +97,7 @@ class TownyComponent : Component<PluginMain>() {
         ): Channel.RecipientTestResult {
             try {
                 var town: Town? = null
-                if (resident != null && resident.hasTown()) town = resident.getTown()
+                if (resident != null && resident.hasTown()) town = resident.town
                 if (town == null) return Channel.RecipientTestResult("You aren't in a town.")
                 var nation: Nation? = null
                 val index: Int

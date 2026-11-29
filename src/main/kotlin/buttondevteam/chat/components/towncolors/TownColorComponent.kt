@@ -7,6 +7,7 @@ import buttondevteam.chat.components.towncolors.admin.TCCount
 import buttondevteam.chat.components.towncolors.admin.TownColorCommand
 import buttondevteam.chat.components.towny.TownyComponent
 import buttondevteam.core.ComponentManager
+import buttondevteam.lib.ChromaUtils.asString
 import buttondevteam.lib.architecture.Component
 import buttondevteam.lib.architecture.ComponentMetadata
 import buttondevteam.lib.player.TBMCPlayerBase
@@ -23,7 +24,6 @@ import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerJoinEvent
 import java.util.*
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.function.BiFunction
 import java.util.function.Consumer
 
 /**
@@ -128,19 +128,19 @@ class TownColorComponent : Component<PluginMain>(), Listener {
             try {
                 val clrs = TownColors[res.town.name.lowercase(Locale.getDefault())]
                     ?: arrayOf(NamedTextColor.WHITE)//Use white as default town color
-                val ret = StringBuilder()
+                val ret = net.kyori.adventure.text.Component.text()
                 val prevlen = AtomicInteger()
                 //Len==0 if last part
                 // 'Odds' are the last character is chopped off so we make sure to include all chars at the end
-                val anyColoredNamePart = BiFunction { c: TextColor, len: Int ->
+                val anyColoredNamePart = { c: TextColor, len: Int ->
                     net.kyori.adventure.text.Component.text(
                         if (len == 0) name.substring(prevlen.get())
                         else name.substring(prevlen.get(), prevlen.addAndGet(len)),
                         c
                     )
                 }
-                val coloredNamePart = BiFunction { len: Int, i: Int ->
-                    anyColoredNamePart.apply(
+                val coloredNamePart = { len: Int, i: Int ->
+                    anyColoredNamePart(
                         clrs[i],
                         if (i + 1 == clrs.size) 0 else len
                     )
@@ -156,19 +156,20 @@ class TownColorComponent : Component<PluginMain>(), Listener {
                     val nc = (if (res.town.hasNation()) NationColor[res.town.nation.name.lowercase(Locale.getDefault())]
                     else null) ?: NamedTextColor.WHITE
                     ret.append(
-                        anyColoredNamePart.apply(
+                        anyColoredNamePart(
                             nc,
                             if (ncl == null) len else ncl[0]
                         )
                     ) //Make first color the nation color
                 }
                 for (i in clrs.indices) ret.append(
-                    coloredNamePart.apply(
+                    coloredNamePart(
                         if (ncl == null) len else (if (usenc) ncl[i + 1] else ncl[i]),
                         i
                     )
                 )
-                return ret.toString()
+                return ret.build()
+                    .asString() // TODO: EssentialsX doesn't support components as nicknames, should skip Essentials in this
             } catch (_: NotRegisteredException) {
                 return nickname
             }

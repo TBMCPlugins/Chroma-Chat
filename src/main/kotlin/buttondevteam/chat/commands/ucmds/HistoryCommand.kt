@@ -2,12 +2,12 @@ package buttondevteam.chat.commands.ucmds
 
 import buttondevteam.chat.PluginMain
 import buttondevteam.core.component.channel.Channel
-import buttondevteam.lib.ChromaUtils.asString
 import buttondevteam.lib.chat.ChatMessage
 import buttondevteam.lib.chat.Command2
 import buttondevteam.lib.chat.CommandClass
 import buttondevteam.lib.chat.CustomTabCompleteMethod
 import buttondevteam.lib.player.ChromaGamerBase
+import net.kyori.adventure.text.Component
 import java.util.concurrent.atomic.AtomicBoolean
 
 
@@ -78,9 +78,13 @@ class HistoryCommand : UCommandBase() {
                 for (i in (arr.size - 10).coerceAtLeast(0)..<arr.size) {
                     val e: HistoryEntry = arr[i]
                     val cm = e.chatMessage
-                    sender.sendMessage(
-                        "[" + e.channel!!.displayName + "] " + cm.user.name + ": " + cm.message.asString() // TODO: Components
-                    )
+                    val message = Component.text("[")
+                        .append(Component.text(e.channel!!.displayName, e.channel.color))
+                        .append(Component.text("] "))
+                        .append(Component.text(cm.user.name))
+                        .append(Component.text(": "))
+                        .append(cm.message)
+                    sender.sendMessage(message)
                     sent.set(true)
                 }
             }

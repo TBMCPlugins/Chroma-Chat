@@ -88,14 +88,14 @@ class PlayerListener : Listener {
     fun onNickChange(e: NickChangeEvent) {
         val nick = e.value
         if (nick == null) nicknames.inverse()
-            .remove(e.getController().base.uniqueId) //EssentialsX has it swapped
+            .remove(e.controller.base.uniqueId) //EssentialsX has it swapped
         else nicknames.inverse().forcePut(
-            e.getController().base.uniqueId,
+            e.controller.base.uniqueId,
             ChatColor.stripColor(nick)!!.lowercase(Locale.getDefault())
         )
 
         Bukkit.getScheduler().runTaskLater(PluginMain.Instance!!, Runnable {
-            TownColorComponent.updatePlayerColors(e.getAffected().base) //Won't fire this event again
+            TownColorComponent.updatePlayerColors(e.controller.base) //Won't fire this event again
         }, 1)
     }
 
