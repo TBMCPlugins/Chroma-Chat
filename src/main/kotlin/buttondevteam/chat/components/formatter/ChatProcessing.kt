@@ -65,7 +65,7 @@ object ChatProcessing {
                     obfuscated = true,
                     onmatch = { match, cf, _ ->
                         cf.hoverText = match
-                        match
+                        Component.text(match)
                     })
             ),
             StringMatchProvider(
@@ -80,7 +80,7 @@ object ChatProcessing {
                         print("\u0007")
                         pingedconsole = true // Will set it to false in ProcessChat
                         }
-                        "@console"
+                    Component.text("@console")
                 }), true, "@console"
             ),
 
@@ -103,7 +103,7 @@ object ChatProcessing {
                         val link = section.Matches[1]
 
                         builder.openlink = link
-                        text
+                        Component.text(text) // TODO: Link helper method
                     }
                 )),
             RegexMatchProvider("url", URL_PATTERN, FormatSettings(underlined = true, openlink = "$1")),
@@ -115,12 +115,12 @@ object ChatProcessing {
             ),
             StringMatchProvider(
                 "someone", FormatSettings(color = NamedTextColor.AQUA, onmatch = onmatch@{ match, _, _ ->
-                    if (Bukkit.getOnlinePlayers().isEmpty()) return@onmatch match
+                    if (Bukkit.getOnlinePlayers().isEmpty()) return@onmatch Component.text(match)
                     val players = Bukkit.getOnlinePlayers().toList()
                     val playerC = Random().nextInt(players.size)
                     val player: Player = players[playerC]
                     playPingSound(player, ComponentManager.getIfEnabled(FormatterComponent::class.java))
-                    "@someone (" + player.displayName + "§r)"
+                    Component.text("@someone (").append(player.displayName()).append(Component.text(")"))
                 }), true, "@someone"
             ),
             RegexMatchProvider("greentext", GREENTEXT_PATTERN, FormatSettings(color = NamedTextColor.GREEN))
@@ -155,7 +155,7 @@ object ChatProcessing {
 
         doFunStuff(cuser, e, message)
 
-        val channelidentifier = getChannelID(channel, e.origin)
+        val channelIdentifier = getChannelID(channel, e.origin)
 
         val colorModeChanged = mp?.OtherColorMode != null
         val colormode = mp?.OtherColorMode ?: channel.color
@@ -169,7 +169,7 @@ object ChatProcessing {
             fs
         } else mutableListOf()
 
-        val builder = createEmptyMessageLine(cuser, message, player, channelidentifier, e.origin)
+        val builder = createEmptyMessageLine(cuser, message, player, channelIdentifier, e.origin)
         var combinetime = System.nanoTime()
         ChatFormatter.Combine(formatters, message, builder, component.config, FormatSettings(color = colormode))
         combinetime = System.nanoTime() - combinetime
@@ -222,7 +222,7 @@ object ChatProcessing {
                         var i = i
                         if (++i < RainbowPresserColors.size) i else 0
                     }]
-                    match
+                    Component.text(match)
                 })
             )
         )
@@ -230,13 +230,13 @@ object ChatProcessing {
 
     fun createEmptyMessageLine(
         user: ChromaGamerBase, message: String, player: Player?,
-        channelidentifier: String, origin: String
+        channelidentifier: TextComponent, origin: String
     ): TextComponent.Builder {
         val json = Component.text()
         ChatOnlyComponent.tellrawCreate(user.getAs(ChatPlayer::class.java), json)
         val channelHover = (if (ChatUtils.MCORIGIN == origin) "" else "From $origin\n") + "Copy message"
         json.append(
-            Component.text(channelidentifier)
+            channelidentifier
                 .hoverEvent(
                     HoverEvent.hoverEvent(
                         HoverEvent.Action.SHOW_TEXT,
@@ -281,8 +281,11 @@ object ChatProcessing {
     }
 
     @JvmStatic
-    fun getChannelID(channel: Channel, origin: String): String {
-        return (("[" + (if (ChatUtils.MCORIGIN == origin) "" else "§8" + origin[0] + "§r|") + channel.displayName) + "]")
+    fun getChannelID(channel: Channel, origin: String): TextComponent {
+        return Component.text("[").let {
+            if (ChatUtils.MCORIGIN == origin) it
+            else it.append(Component.text(origin[0], NamedTextColor.DARK_GRAY)).append(Component.text("|"))
+        }.append(Component.text(channel.displayName, channel.color)).append(Component.text("]"))
     }
 
     fun addFormatters(
@@ -311,34 +314,30 @@ object ChatProcessing {
                     0,
                     StringMatchProvider(
                         "name", FormatSettings(
-                            color = NamedTextColor.AQUA,
+                            color = NamedTextColor.RED,
                             onmatch = onmatch@{ match, _, _ ->
-                                val color: String
+                                val color: TextColor
                                 val name: String
                                 if (nottest) {
                                     val player = Bukkit.getPlayer(match)
                                     if (player == null) {
                                         error("Error: Can't find player $match but was reported as online.")
-                                        return@onmatch "§c$match§r"
+                                        return@onmatch Component.text(match)
                                     }
                                     val mpp = TBMCPlayerBase.getPlayer(player.uniqueId, ChatPlayer::class.java)
                                     playPingSound(player, component)
-                                    // TODO: This doesn't work until the 'new' component stuff
-                                    color = String.format(
-                                        "§%x",
-                                        (if (mpp.GetFlairColor() == null) 0xb else mpp.GetFlairColor())
-                                    )
+                                    color = mpp.GetFlairColor() ?: NamedTextColor.AQUA
                                     name = player.name
                                 } else {
                                     val testName = testPlayers.find { tp -> tp.equals(match, ignoreCase = true) }
                                     if (testName == null) {
                                         error("Error: Can't find test player $match.")
-                                        return@onmatch "§c$match§r"
+                                        return@onmatch Component.text(match)
                                     }
-                                    color = String.format("§%x", 0xb)
+                                    color = NamedTextColor.AQUA
                                     name = testName
                                 }
-                                "$color$name§r" //Fix name casing, except when testing
+                                Component.text(name).color(color) //Fix name casing, except when testing
                             }), true, *names
                     )
                 )
@@ -348,7 +347,7 @@ object ChatProcessing {
                     0,
                     StringMatchProvider(
                         "nickname", FormatSettings(
-                            color = NamedTextColor.AQUA,
+                            color = NamedTextColor.RED,
                             onmatch = onmatch@{ match, _, _ ->
                                 //Made a stream and all that but I can actually store it lowercased
                                 val lmatch = match.lowercase(getDefault())
@@ -356,13 +355,13 @@ object ChatProcessing {
                                     val p = Bukkit.getPlayer(PlayerListener.nicknames[lmatch]!!)
                                     if (p == null) {
                                         error(("Error: Can't find player nicknamed $lmatch but was reported as online."))
-                                        return@onmatch "§c$match§r"
+                                        return@onmatch Component.text(match)
                                     }
                                     playPingSound(p, component)
-                                    return@onmatch PluginMain.essentials!!.getUser(p).nickname
+                                    return@onmatch Component.text(PluginMain.essentials!!.getUser(p).nickname)
                                 }
                                 error(("Player nicknamed $lmatch not found in nickname map but was reported as online."))
-                                "§c$match§r"
+                                Component.text(match)
                             }), true, *nicknames
                     )
                 )

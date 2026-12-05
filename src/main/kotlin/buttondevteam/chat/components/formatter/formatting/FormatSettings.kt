@@ -1,6 +1,9 @@
 package buttondevteam.chat.components.formatter.formatting
 
+import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.format.TextColor
+
+typealias OnMatchComponent = (String, FormatSettings, FormattedSection) -> TextComponent
 
 /**
  * Describes how a matched section of the message should look. May be combined with other format settings.
@@ -8,9 +11,10 @@ import net.kyori.adventure.text.format.TextColor
 class FormatSettings(
     var italic: Boolean = false, var bold: Boolean = false, var underlined: Boolean = false,
     var strikethrough: Boolean = false, var obfuscated: Boolean = false, var color: TextColor? = null,
-    var onmatch: ((String, FormatSettings, FormattedSection) -> String)? = null,
+    var onmatch: OnMatchComponent? = null,
     var openlink: String? = null, var hoverText: String? = null
 ) {
+
     fun copyFrom(settings: FormatSettings?) {
         try {
             for (field in FormatSettings::class.java.declaredFields) {

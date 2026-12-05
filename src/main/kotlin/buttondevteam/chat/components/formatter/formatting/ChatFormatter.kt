@@ -234,17 +234,17 @@ object ChatFormatter {
                 lasttp = lasttp.content(lasttp.content() + originaltext)
                 continue  //Combine parts with the same properties
             }
-            val newtp = Component.text()
-            if (onmatch != null) originaltext = onmatch(originaltext, settings, section)
-            if (settings.color != null) newtp.color(settings.color)
-            if (settings.bold) newtp.decorate(TextDecoration.BOLD)
-            if (settings.italic) newtp.decorate(TextDecoration.ITALIC)
-            if (settings.underlined) newtp.decorate(TextDecoration.UNDERLINED)
-            if (settings.strikethrough) newtp.decorate(TextDecoration.STRIKETHROUGH)
-            if (settings.obfuscated) newtp.decorate(TextDecoration.OBFUSCATED)
+            // TODO: We don't even need the format settings that much
+            var newtp = if (onmatch == null) Component.text(originaltext) else onmatch(originaltext, settings, section)
+            if (settings.color != null && newtp.color() == null) newtp = newtp.color(settings.color)
+            if (settings.bold) newtp = newtp.decorate(TextDecoration.BOLD)
+            if (settings.italic) newtp = newtp.decorate(TextDecoration.ITALIC)
+            if (settings.underlined) newtp = newtp.decorate(TextDecoration.UNDERLINED)
+            if (settings.strikethrough) newtp = newtp.decorate(TextDecoration.STRIKETHROUGH)
+            if (settings.obfuscated) newtp = newtp.decorate(TextDecoration.OBFUSCATED)
             if (settings.openlink != null) openlink = settings.openlink
             val hoverText = settings.hoverText
-            if (hoverText != null) newtp.hoverEvent(
+            if (hoverText != null) newtp = newtp.hoverEvent(
                 HoverEvent.hoverEvent(
                     HoverEvent.Action.SHOW_TEXT,
                     Component.text(hoverText)
@@ -252,17 +252,16 @@ object ChatFormatter {
             )
             if (lasttp != null) tp.append(lasttp)
             lastlink = openlink
-            newtp.content(originaltext)
             if (!openlink.isNullOrEmpty()) {
                 if (section.Matches.isNotEmpty()) openlink = openlink.replace("$1", section.Matches[0])
-                newtp.clickEvent(ClickEvent.openUrl(openlink)).hoverEvent(
+                newtp = newtp.clickEvent(ClickEvent.openUrl(openlink)).hoverEvent(
                     HoverEvent.hoverEvent(
                         HoverEvent.Action.SHOW_TEXT,
                         Component.text("Click to open").color(NamedTextColor.BLUE)
                     )
                 )
             }
-            lasttp = newtp.build()
+            lasttp = newtp
         }
         if (lasttp != null) tp.append(lasttp)
     }
