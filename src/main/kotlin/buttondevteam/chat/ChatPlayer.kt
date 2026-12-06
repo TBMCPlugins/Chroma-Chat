@@ -61,9 +61,9 @@ class ChatPlayer : TBMCPlayerBase() {
     fun GetFormattedFlair(noformats: Boolean = false): Component {
         val time = FlairTime
         if (time == FlairTimeCantPress)
-            return Component.text(if (noformats) "(can't press)" else "§r(--s)§r", NamedTextColor.WHITE)
+            return Component.text(if (noformats) "(can't press)" else "(--s)", NamedTextColor.WHITE)
         if (time == FlairTimeNonPresser)
-            return Component.text(if (noformats) "(non-presser)" else "§7(--s)§r", NamedTextColor.GRAY)
+            return Component.text(if (noformats) "(non-presser)" else "(--s)", NamedTextColor.GRAY)
         if (time == FlairTimeNone) return Component.text("")
         return Component.text("(${time}s)", GetFlairColor())
     }

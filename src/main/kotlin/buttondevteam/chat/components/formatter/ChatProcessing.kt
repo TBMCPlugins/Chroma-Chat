@@ -29,6 +29,7 @@ import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.format.TextDecoration
 import org.bukkit.Bukkit
+import org.bukkit.ChatColor
 import org.bukkit.entity.Player
 import java.util.*
 import java.util.Locale.getDefault
@@ -126,6 +127,7 @@ object ChatProcessing {
             RegexMatchProvider("greentext", GREENTEXT_PATTERN, FormatSettings(color = NamedTextColor.GREEN))
         )
     private val testPlayers = arrayOf("Koiiev", "iie", "Alisolarflare", "NorbiPeti", "Arsen_Derby_FTW", "carrot_lynx")
+    private val nickTestPlayers = mapOf("NorbiNick" to "~NorbiNick")
 
     fun ProcessChat(e: TBMCChatEvent, component: FormatterComponent): Boolean {
         val channel: Channel = e.channel
@@ -298,10 +300,10 @@ object ChatProcessing {
         if (nottest || ChromaUtils.isTest) {
             val names = if (nottest) Bukkit.getOnlinePlayers().filter(canSee).map { it.name }.toTypedArray()
             else testPlayers.copyOf()
-            val nicknames = Bukkit.getOnlinePlayers().filter(canSee)
+            val nicknames = if (nottest) Bukkit.getOnlinePlayers().filter(canSee)
                 .map { obj -> obj.uniqueId }
                 .mapNotNull { key: UUID -> PlayerListener.nicknames.inverse()[key] }
-                .toTypedArray()
+                .toTypedArray() else nickTestPlayers.keys.toTypedArray()
 
             val error = { message: String ->
                 val instance = PluginMain.Instance
@@ -358,7 +360,15 @@ object ChatProcessing {
                                         return@onmatch Component.text(match)
                                     }
                                     playPingSound(p, component)
+                                    val mpp = TBMCPlayerBase.getPlayer(p.uniqueId, ChatPlayer::class.java)
+                                    val color = mpp.GetFlairColor() ?: NamedTextColor.AQUA
                                     return@onmatch Component.text(PluginMain.essentials!!.getUser(p).nickname)
+                                        .color(color)
+                                }
+                                if (!nottest) {
+                                    val nick = ChatColor.stripColor(match)
+                                    return@onmatch Component.text(nickTestPlayers[nick] ?: match)
+                                        .color(NamedTextColor.AQUA)
                                 }
                                 error(("Player nicknamed $lmatch not found in nickname map but was reported as online."))
                                 Component.text(match)

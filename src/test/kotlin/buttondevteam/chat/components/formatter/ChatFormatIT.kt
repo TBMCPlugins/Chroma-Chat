@@ -149,6 +149,7 @@ class ChatFormatIT(private val sender: ChromaGamerBase, private val message: Str
                 )
             )
             list.add(ChatFormatIT(sender, "hey @console", "hey <aqua>@console</aqua>"))
+            list.add(ChatFormatIT(sender, "hey NorbiNick", "hey <aqua>~NorbiNick</aqua>"))
 
             return list
         }
