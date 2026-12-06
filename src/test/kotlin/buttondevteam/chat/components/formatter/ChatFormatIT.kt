@@ -13,6 +13,7 @@ import buttondevteam.lib.ChromaUtils
 import buttondevteam.lib.player.ChromaGamerBase
 import buttondevteam.lib.test.TestPermissions
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.format.NamedTextColor.WHITE
 import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.serializer.json.JSONComponentSerializer
@@ -41,10 +42,16 @@ class ChatFormatIT(private val sender: ChromaGamerBase, private val message: Str
         val tp = ChatProcessing.createEmptyMessageLine(sender, message, null, chid, ChatUtils.MCORIGIN)
         ChatFormatter.Combine(cfs, message, tp, null, FormatSettings(color = WHITE))
         val expectedtp = ChatProcessing.createEmptyMessageLine(sender, message, null, chid, ChatUtils.MCORIGIN)
-        val expectedcomp = if (expectedComponent.color() == null) expectedComponent.color(WHITE) else expectedComponent
-        expectedtp.append(expectedcomp)
+        val expectedcomp = expectedComponent
+        val expectedComponents = listOf(expectedcomp.children(emptyList<TextComponent>())) + expectedcomp.children()
+        expectedtp.append(filterMapComponents(expectedComponents))
         val json = JSONComponentSerializer.json()
         Assert.assertEquals(json.serialize(expectedtp.build()), json.serialize(tp.build()))
+    }
+
+    private fun filterMapComponents(components: List<Component>): List<TextComponent> {
+        return components.filterIsInstance<TextComponent>().filter { it.content().isNotEmpty() }
+            .map { if (it.color() == null) it.color(WHITE) else it }
     }
 
     companion object {
@@ -66,13 +73,7 @@ class ChatFormatIT(private val sender: ChromaGamerBase, private val message: Str
             list.add(ChatFormatIT(sender, "***__test__***", "<b><i><u>test</u></i></b>"))
             list.add(ChatFormatIT(sender, "***__~~test~~__***", "<b><i><u><st>test</st></u></i></b>"))
             list.add(ChatFormatIT(sender, "¯\\\\\\_(ツ)\\_/¯", "¯\\_(ツ)_/¯"))
-            list.add(
-                ChatFormatIT(
-                    sender,
-                    "https://google.hu/",
-                    getClickableLink("https://google.hu/", "https://google.hu/")
-                )
-            )
+            list.add(ChatFormatIT(sender, "https://google.hu/", getClickableLink("https://google.hu/")))
             list.add(ChatFormatIT(sender, "*test", "*test"))
             list.add(ChatFormatIT(sender, "**test*", "**test*"))
             list.add(ChatFormatIT(sender, "***test", "***test"))
@@ -85,130 +86,77 @@ class ChatFormatIT(private val sender: ChromaGamerBase, private val message: Str
                 ChatFormatIT(
                     sender,
                     "https://norbipeti.github.io/",
-                    getClickableLink("https://norbipeti.github.io/", "https://norbipeti.github.io/")
+                    getClickableLink("https://norbipeti.github.io/")
                 )
             )
             list.add(
                 ChatFormatIT(
                     sender,
                     "*https://norbipeti.github.io/ heh*",
-                    "<i>" + getClickableLink(
-                        "https://norbipeti.github.io/",
-                        "https://norbipeti.github.io/"
-                    ) + " heh</i>"
+                    "<i>" + getClickableLink("https://norbipeti.github.io/") + "</i><i> heh</i>"
                 )
             )
-            /*list.add(ChatFormatIT(sender, "*test _test_ test*", Component.text("test test test").decorate(ITALIC).color(
-                WHITE
-            )))
-            list.add(
-                ChatFormatIT(
-                    sender,
-                    "*test __test__ test*",
-                    Component.text("test ").decorate(ITALIC).color(WHITE),
-                    Component.text("test").decorate(ITALIC).decorate(UNDERLINED).color(WHITE),
-                    Component.text(" test").decorate(ITALIC).color(WHITE)
-                )
-            )
-            list.add(
-                ChatFormatIT(
-                    sender,
-                    "**test __test__ test**",
-                    Component.text("test ").decorate(BOLD).color(WHITE),
-                    Component.text("test").decorate(BOLD).decorate(UNDERLINED).color(WHITE),
-                    Component.text(" test").decorate(BOLD).color(WHITE)
-                )
-            )
-            list.add(
-                ChatFormatIT(
-                    sender, "**test _test_ test**", Component.text("test ").decorate(BOLD).color(WHITE),
-                    Component.text("test").decorate(ITALIC).decorate(BOLD).color(WHITE), Component.text(" test").decorate(BOLD).color(
-                        WHITE
-                    )
-                )
-            )
+            list.add(ChatFormatIT(sender, "*test _test_ test*", "<i>test test test</i>"))
+            list.add(ChatFormatIT(sender, "*test __test__ test*", "<i>test </i><i><u>test</u></i><i> test</i>"))
+            list.add(ChatFormatIT(sender, "**test __test__ test**", "<b>test </b><b><u>test</u></b><b> test</b>"))
+            list.add(ChatFormatIT(sender, "**test _test_ test**", "<b>test </b><i><b>test</b></i><b> test</b>"))
             list.add(
                 ChatFormatIT(
                     sender,
                     "https://norbipeti.github.io/test?test&test#test",
-                    Component.text("https://norbipeti.github.io/test?test&test#test")
-                        .color(WHITE).decorate(UNDERLINED)
-                        .hoverEvent(hoverEvent(SHOW_TEXT, Component.text("Click to open").color(NamedTextColor.BLUE)))
-                        .clickEvent(clickEvent(OPEN_URL, "https://norbipeti.github.io/test?test&test#test"))
+                    getClickableLink("https://norbipeti.github.io/test?test&test#test")
                 )
             )
             list.add(
                 ChatFormatIT(
-                    sender, "[hmm](https://norbipeti.github.io/test)", Component.text("hmm")
-                        .color(WHITE).decorate(UNDERLINED)
-                        .hoverEvent(hoverEvent(SHOW_TEXT, Component.text("Click to open").color(NamedTextColor.BLUE)))
-                        .clickEvent(clickEvent(OPEN_URL, "https://norbipeti.github.io/test"))
+                    sender,
+                    "[hmm](https://norbipeti.github.io/test)",
+                    getClickableLink("hmm", "https://norbipeti.github.io/test")
                 )
             )
-            val space: Unit /* TODO: class org.jetbrains.kotlin.j2k.types.JKJavaNullPrimitiveType */? =
-                Component.text(" ").color(WHITE)
             list.add(
                 ChatFormatIT(
-                    sender, "A rainbow text for testing. O", Component.text("A").color(NamedTextColor.RED),
-                    space, Component.text("rainbow").color(NamedTextColor.GOLD), space, Component.text("text").color(NamedTextColor.YELLOW),
-                    space, Component.text("for").color(NamedTextColor.GREEN), space, Component.text("testing.").color(NamedTextColor.BLUE),
-                    space, Component.text("O").color(NamedTextColor.DARK_PURPLE)
+                    sender,
+                    "A rainbow text for testing. O",
+                    "<red>A</red> <gold>rainbow</gold> <yellow>text</yellow> <green>for</green> <blue>testing.</blue> <dark_purple>O</dark_purple>"
                 ).setRainbowMode()
             )
-            list.add(
-                ChatFormatIT(
-                    sender, "***test*** test", Component.text("test").color(WHITE)
-                        .decorate(ITALIC).decorate(BOLD), Component.text(" test").color(WHITE)
-                )
-            )
-            list.add(ChatFormatIT(sender, ">test message\nheh", Component.text(">test message\nheh").color(NamedTextColor.GREEN)))
+            list.add(ChatFormatIT(sender, "***test*** test", "<i><b>test</b></i> test"))
+            list.add(ChatFormatIT(sender, ">test message\nheh", "<green>>test message\nheh</green>"))
             list.add(
                 ChatFormatIT(
                     sender,
                     ">A rainbow greentext for testing.",
-                    Component.text(">A rainbow greentext for testing.").color(NamedTextColor.GREEN)
-                )
+                    "<green>>A rainbow greentext for testing.</green>"
+                ).setRainbowMode()
             )
-            list.add(ChatFormatIT(sender, "[here's a link]()", Component.text("[here's a link]()").color(WHITE)))
-            list.add(ChatFormatIT(sender, "[](fakelink)", Component.text("[](fakelink)").color(WHITE)))
-            list.add(
-                ChatFormatIT(
-                    sender, "||this is a spoiler||", Component.text("this is a spoiler").color(WHITE)
-                        .decorate(OBFUSCATED).hoverEvent(hoverEvent(SHOW_TEXT, Component.text("this is a spoiler")))
-                )
-            )
-            val whiteBoldItalic: java.util.function.Function<kotlin.String?, TextComponent?> =
-                java.util.function.Function { text: kotlin.String? ->
-                    Component.text(text).color(WHITE).decorate(BOLD).decorate(ITALIC)
-                }
+            list.add(ChatFormatIT(sender, "[here's a link]()", "[here's a link]()"))
+            list.add(ChatFormatIT(sender, "[](fakelink)", "[](fakelink)"))
+            list.add(ChatFormatIT(sender, "||this is a spoiler||", spoiler("this is a spoiler")))
+            val whiteBoldItalic = { text: String -> "<b><i>$text</i></b>" }
             list.add(
                 ChatFormatIT(
                     sender,
                     "***some complicated ||test message|| with [links](https://chromagaming.figytuna.com) and other __greatness__ by NorbiPeti***",
-                    whiteBoldItalic.apply("some complicated "),
-                    whiteBoldItalic.apply("test message").decorate(OBFUSCATED)
-                        .hoverEvent(hoverEvent(SHOW_TEXT, Component.text("test message"))),
-                    whiteBoldItalic.apply(" with "),
-                    whiteBoldItalic.apply("links").clickEvent(clickEvent(OPEN_URL, "https://chromagaming.figytuna.com"))
-                        .decorate(UNDERLINED).hoverEvent(hoverEvent(SHOW_TEXT, Component.text("Click to open").color(NamedTextColor.BLUE))),
-                    whiteBoldItalic.apply(" and other "),
-                    whiteBoldItalic.apply("greatness").decorate(UNDERLINED),
-                    whiteBoldItalic.apply(" by "),
-                    whiteBoldItalic.apply("§bNorbiPeti§r").color(NamedTextColor.AQUA)
+                    whiteBoldItalic("some complicated ")
+                        + whiteBoldItalic(spoiler("test message"))
+                        + whiteBoldItalic(" with ")
+                        + whiteBoldItalic(getClickableLink("links", "https://chromagaming.figytuna.com"))
+                        + whiteBoldItalic(" and other ")
+                        + whiteBoldItalic("<u>greatness</u>")
+                        + whiteBoldItalic(" by ")
+                        + whiteBoldItalic("<aqua>NorbiPeti</aqua>")
                 )
-            ) //§b: flair color
-            list.add(
-                ChatFormatIT(
-                    sender, "hey @console", Component.text("hey ").color(WHITE),
-                    Component.text("@console").color(NamedTextColor.AQUA)
-                )
-            )*/
+            )
+            list.add(ChatFormatIT(sender, "hey @console", "hey <aqua>@console</aqua>"))
 
             return list
         }
 
-        fun getClickableLink(text: String, url: String): String {
+        fun getClickableLink(text: String, url: String = text): String {
             return "<u><hover:show_text:\"<blue>Click to open</blue>\"><click:open_url:\"$url\">$text</click></hover></u>"
         }
+
+        fun spoiler(text: String) = "<hover:show_text:\"$text\"><obf>$text</obf></hover>"
     }
 }
