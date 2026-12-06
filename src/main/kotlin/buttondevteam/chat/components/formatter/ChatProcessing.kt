@@ -164,7 +164,7 @@ object ChatProcessing {
 
         val formatters = if (component.allowFormatting) {
             val fs = addFormatters({ sender -> e.shouldSendTo(ChromaGamerBase.getFromSender(sender)) }, component)
-            if (colorModeChanged && mp.RainbowPresserColorMode) { // Only overwrite channel color
+            if (!colorModeChanged && mp?.RainbowPresserColorMode ?: false) { // Only overwrite channel color
                 createRPC(colormode, fs)
             }
             pingedconsole = false // Will set it to true onmatch (static constructor)
